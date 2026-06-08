@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="th" class="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM-SYSTEM Plus — เอกสารออกแบบระบบ (System Design Document)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  darkMode: 'class',
+  theme: { extend: {
+    fontFamily: { sans: ['Prompt','sans-serif'], mono: ['JetBrains Mono','monospace'] },
+    colors: {
+      navy:   { 900:'#0b1426', 800:'#0f1d33', 700:'#16294a', 600:'#1e3a5f', 500:'#2a4d7a' },
+      gold:   { 400:'#e6c87a', 500:'#d4af52', 600:'#b8923a' },
+      cream:  { 50:'#fdfbf6', 100:'#f7f2e7', 200:'#efe7d4' }
+    }
+  }}
+}
+</script>
+<style>
+  html.light body { background:#fdfbf6; color:#1a2235; }
+  html.dark  body { background:#0b1426; color:#e8edf5; }
+  .sidebar-link.active { color:#d4af52; border-left-color:#d4af52; font-weight:600; }
+  html.dark .card { background:#0f1d33; border-color:#16294a; }
+  html.light .card { background:#ffffff; border-color:#efe7d4; }
+  html.dark .codeblk { background:#0a1120; border-color:#16294a; }
+  html.light .codeblk { background:#0b1426; border-color:#16294a; }
+  .codeblk pre { color:#e8edf5; }
+  table { border-collapse:collapse; }
+  html.dark th { background:#16294a; }
+  html.light th { background:#0f1d33; color:#f7f2e7; }
+  html.dark td, html.dark th { border-color:#1e3a5f; }
+  html.light td { border-color:#efe7d4; }
+  .h2anchor { scroll-margin-top:90px; }
+  @media print {
+    .no-print { display:none !important; }
+    main { margin-left:0 !important; }
+    .card { break-inside:avoid; box-shadow:none; }
+    body { background:#fff !important; color:#000 !important; }
+  }
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#b8923a;border-radius:8px}
+</style>
+</head>
+<body class="font-sans antialiased">
+
+<!-- TOP BAR -->
+<header class="no-print sticky top-0 z-40 backdrop-blur bg-navy-900/90 border-b border-gold-600/30 text-cream-100">
+  <div class="flex items-center justify-between px-4 md:px-6 py-3">
+    <div class="flex items-center gap-3">
+      <button id="menuBtn" class="md:hidden text-gold-400 text-2xl">&#9776;</button>
+      <div class="w-9 h-9 rounded-lg bg-gold-500 text-navy-900 grid place-items-center font-bold">C+</div>
+      <div>
+        <div class="font-semibold leading-tight">CRM-SYSTEM Plus</div>
+        <div class="text-xs text-gold-400/80">System Design Document · v1.0</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="window.print()" class="text-sm px-3 py-1.5 rounded-md border border-gold-600/40 hover:bg-gold-500/10">🖨️ พิมพ์ / PDF</button>
+      <button id="themeBtn" class="text-sm px-3 py-1.5 rounded-md border border-gold-600/40 hover:bg-gold-500/10">🌙 ธีม</button>
+    </div>
+  </div>
+</header>
+
+<!-- SIDEBAR TOC -->
+<aside id="sidebar" class="no-print fixed md:fixed top-[57px] left-0 w-72 h-[calc(100vh-57px)] overflow-y-auto border-r border-gold-600/20 bg-navy-800 text-cream-100 -translate-x-full md:translate-x-0 transition-transform z-30">
+  <nav class="py-4 text-sm">
+    <div class="px-5 pb-2 text-xs uppercase tracking-wider text-gold-400/70">สารบัญ</div>
+    <a href="#s1"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">1 · System Overview</a>
+    <a href="#s2"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">2 · Architecture Diagram</a>
+    <a href="#s3"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">3 · Module List</a>
+    <a href="#s4"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">4 · Role & Permission Matrix</a>
+    <a href="#s5"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">5 · Database Schema</a>
+    <a href="#s6"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">6 · SQL CREATE TABLE</a>
+    <a href="#s7"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">7 · Page / Route / Controller</a>
+    <a href="#s8"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">8 · Security Design</a>
+    <a href="#s9"  class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">9 · Folder Structure</a>
+    <a href="#s10" class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">10 · Deployment Plan</a>
+    <a href="#s11" class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">11 · Backup & Recovery</a>
+    <a href="#s12" class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">12 · Logging & Monitoring</a>
+    <a href="#s13" class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">13 · Testing Plan</a>
+    <a href="#s14" class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">14 · Risk & Control</a>
+    <a href="#s15" class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">15 · Development Phases</a>
+    <a href="#s16" class="sidebar-link block px-5 py-2 border-l-2 border-transparent hover:bg-navy-700">16 · Acceptance Criteria</a>
+  </nav>
+</aside>
+
+<!-- MAIN -->
+<main class="md:ml-72 px-4 md:px-10 py-8 max-w-5xl">
+
+<!-- HERO -->
+<div class="rounded-2xl overflow-hidden border border-gold-600/30 mb-10">
+  <div class="bg-gradient-to-br from-navy-900 via-navy-800 to-navy-700 text-cream-100 p-8 md:p-12">
+    <div class="inline-block px-3 py-1 rounded-full bg-gold-500/15 text-gold-400 text-xs font-medium mb-4">PRODUCTION-GRADE · SECURE BY DESIGN</div>
+    <h1 class="text-3xl md:text-4xl font-bold mb-3">CRM-SYSTEM Plus<br><span class="text-gold-400">เอกสารออกแบบระบบ (System Design Document)</span></h1>
+    <p class="text-cream-200/80 max-w-2xl">ระบบบริหารความสัมพันธ์ลูกค้าระดับองค์กร — PHP 8.3 · MySQL 8 · PDO · MVC · Tailwind · RBAC · OWASP ASVS L2 · PDPA</p>
+    <div class="flex flex-wrap gap-2 mt-6 text-xs">
+      <span class="px-3 py-1 rounded-md bg-navy-700 border border-gold-600/30">17 Modules</span>
+      <span class="px-3 py-1 rounded-md bg-navy-700 border border-gold-600/30">22 Tables</span>
+      <span class="px-3 py-1 rounded-md bg-navy-700 border border-gold-600/30">RBAC Role+Permission</span>
+      <span class="px-3 py-1 rounded-md bg-navy-700 border border-gold-600/30">Audit Log</span>
+      <span class="px-3 py-1 rounded-md bg-navy-700 border border-gold-600/30">Buddhist Era พ.ศ.</span>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 1 -->
+<section id="s1" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">1 · System Overview</h2>
+  <div class="card border rounded-xl p-6 space-y-4 leading-relaxed">
+    <p><b>CRM-SYSTEM Plus</b> เป็นระบบบริหารความสัมพันธ์ลูกค้า (CRM) สำหรับใช้งานจริงในองค์กร ออกแบบตามหลัก <b>Secure by Design</b> รองรับงานขายตั้งแต่ต้นน้ำ (Lead) จนปิดการขาย (Opportunity → Quotation) และงานบริการหลังการขาย (Ticket / Task)</p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div>
+        <h3 class="font-semibold text-navy-700 dark:text-gold-400 mb-2">เป้าหมายระบบ</h3>
+        <ul class="list-disc ml-5 space-y-1 text-sm">
+          <li>รวมศูนย์ข้อมูลลูกค้า ผู้ติดต่อ และโอกาสการขาย</li>
+          <li>ติดตาม Sales Pipeline ตั้งแต่ Lead → Won/Lost</li>
+          <li>ออกใบเสนอราคาพร้อมรายการสินค้า/บริการ และ PDF</li>
+          <li>จัดการ Ticket + Task พร้อมแจ้งเตือนหลายช่องทาง</li>
+          <li>ควบคุมสิทธิ์ราย Module ด้วย RBAC + Audit Log ทุก action</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-semibold text-navy-700 dark:text-gold-400 mb-2">คุณลักษณะหลัก (Quality Attributes)</h3>
+        <ul class="list-disc ml-5 space-y-1 text-sm">
+          <li><b>Secure</b> — OWASP Top 10 / ASVS L2, PDPA Thailand</li>
+          <li><b>Maintainable</b> — MVC + Repository/Service แยกชั้น</li>
+          <li><b>Scalable</b> — stateless controller, DB index, cache</li>
+          <li><b>Portable</b> — Linux/Windows/XAMPP, Apache/Nginx</li>
+          <li><b>Localized</b> — UI ไทย, วันที่ พ.ศ., เงินบาท</li>
+        </ul>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm border">
+        <thead><tr><th class="border p-2 text-left">รายการ</th><th class="border p-2 text-left">รายละเอียด</th></tr></thead>
+        <tbody>
+          <tr><td class="border p-2">ประเภทระบบ</td><td class="border p-2">Web App (Server-rendered MVC + Ajax partial)</td></tr>
+          <tr><td class="border p-2">ผู้ใช้เป้าหมาย</td><td class="border p-2">Sales, Support, Manager, Admin/IT</td></tr>
+          <tr><td class="border p-2">รองรับผู้ใช้</td><td class="border p-2">10–200 concurrent (ขยายด้วย LB ได้)</td></tr>
+          <tr><td class="border p-2">ภาษา/สกุลเงิน</td><td class="border p-2">ไทย (utf8mb4), THB, วันที่ พ.ศ.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2 -->
+<section id="s2" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">2 · Architecture Diagram (Text)</h2>
+  <div class="card border rounded-xl p-6 space-y-4">
+    <p class="text-sm">สถาปัตยกรรมแบบ <b>Layered MVC</b>: Request → Front Controller → Router → Middleware (Auth/CSRF/RBAC/RateLimit) → Controller → Service → Repository → PDO → MySQL</p>
+    <div class="codeblk border rounded-lg p-4 overflow-x-auto"><pre class="font-mono text-xs leading-relaxed">┌──────────────────────────────────────────────────────────────┐
+│                      CLIENT (Browser)                          │
+│      Tailwind UI · Alpine.js · Chart.js · SweetAlert2          │
+└──────────────────────────────┬─────────────────────────────────┘
+                               │ HTTPS
+┌──────────────────────────────▼─────────────────────────────────┐
+│                WEB SERVER (Apache / Nginx)                      │
+│       TLS · Gzip · Static cache · Security headers · WAF        │
+└──────────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────▼─────────────────────────────────┐
+│            FRONT CONTROLLER  public/index.php                   │
+│       bootstrap · autoload · load .env · error handler          │
+└──────────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────▼─────────────────────────────────┐
+│      ROUTER (routes/web.php, api.php) → match → Controller      │
+└──────────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────▼─────────────────────────────────┐
+│  MIDDLEWARE: SessionGuard → Auth → Csrf → Rbac → RateLimit      │
+└──────────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────▼─────────────────────────────────┐
+│  CONTROLLER (thin) → Validator → Service                        │
+└──────────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────▼─────────────────────────────────┐
+│  SERVICE LAYER (business logic · transaction · AuditLog)        │
+└──────────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────▼─────────────────────────────────┐
+│  REPOSITORY → PDO Prepared Statements ONLY                      │
+└──────────────────────────────┬─────────────────────────────────┘
+┌──────────────────────────────▼─────────────────────────────────┐
+│         MySQL 8.x (InnoDB · utf8mb4_unicode_ci)                 │
+└──────────────────────────────────────────────────────────────┘
+    ▲                                        │
+    │ async                                  ▼
+┌───┴────────────┐               ┌───────────────────────────┐
+│ Notification   │               │ Storage                   │
+│ LINE Messaging │               │ logs/ exports/ uploads/   │
+│ Telegram·Mail  │               │ backups/ (mysqldump)      │
+└────────────────┘               └───────────────────────────┘</pre></div>
+    <p class="text-xs opacity-70">Notification ใช้ <b>LINE Messaging API</b> (LINE Notify ยกเลิกแล้ว — ไม่ใช้) ทำงาน async ผ่าน queue/cron</p>
+  </div>
+</section>
+
+<!-- SECTION 3 -->
+<section id="s3" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">3 · Module List (17 Modules)</h2>
+  <div class="grid md:grid-cols-2 gap-3 text-sm">
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">01</span> <b>Dashboard</b> — KPI cards, pipeline funnel, ticket SLA, ยอดขายรายเดือน</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">02</span> <b>Customer Management</b> — บริษัท/บุคคล, ที่อยู่, ผู้ติดต่อหลัก, soft delete</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">03</span> <b>Contact Management</b> — ผู้ติดต่อผูกลูกค้า, ตำแหน่ง, ช่องทาง</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">04</span> <b>Lead Management</b> — แหล่งที่มา, สถานะ, แปลงเป็น Customer/Opportunity</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">05</span> <b>Opportunity / Pipeline</b> — stage, มูลค่า, probability, expected close</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">06</span> <b>Quotation / Proposal</b> — header+items, VAT, ส่วนลด, PDF, อนุมัติ</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">07</span> <b>Ticket / Service Request</b> — priority, SLA, comment thread, assign</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">08</span> <b>Task / Follow-up</b> — due date, reminder, polymorphic link</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">09</span> <b>Product / Service Catalog</b> — SKU, ราคา, หน่วย, หมวด, active</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">10</span> <b>Report / Export</b> — Excel (PhpSpreadsheet) / CSV UTF-8 BOM / PDF</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">11</span> <b>Notification</b> — LINE Messaging API · Telegram · Email (queue)</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">12</span> <b>User Management</b> — CRUD, reset password, lock/unlock, role assign</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">13</span> <b>Role Management</b> — สร้าง role, กำหนดชุด permission</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">14</span> <b>Permission Management</b> — permission ราย module.action</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">15</span> <b>Audit Log</b> — who/what/when/ip/ua ทุก sensitive action</div>
+    <div class="card border rounded-lg p-4"><span class="text-gold-500 font-bold">16</span> <b>Import CSV / Excel</b> — preview, validate, error report, rollback</div>
+    <div class="card border rounded-lg p-4 md:col-span-2"><span class="text-gold-500 font-bold">17</span> <b>System Setting</b> — ข้อมูลบริษัท, VAT, prefix เอกสาร, ค่า notification, security policy</div>
+  </div>
+</section>
+
+<!-- SECTION 4 -->
+<section id="s4" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">4 · User Role & Permission Matrix</h2>
+  <div class="card border rounded-xl p-6 space-y-5">
+    <p class="text-sm"><b>RBAC สองชั้น</b>: ผู้ใช้ → Role → ชุด Permission (<code>module.action</code>) และ override รายคนผ่าน <code>user_permissions</code> (grant/deny)</p>
+    <h3 class="font-semibold text-navy-700 dark:text-gold-400">4.1 บทบาทมาตรฐาน</h3>
+    <div class="overflow-x-auto"><table class="w-full text-sm border">
+      <thead><tr><th class="border p-2 text-left">Role</th><th class="border p-2 text-left">ขอบเขต</th></tr></thead>
+      <tbody>
+        <tr><td class="border p-2"><b>Super Admin</b></td><td class="border p-2">ทุกสิทธิ์ รวม User/Role/Permission/Setting/Audit</td></tr>
+        <tr><td class="border p-2"><b>Manager</b></td><td class="border p-2">ดู/อนุมัติงานขาย+บริการ, ดู report, ไม่จัดการผู้ใช้</td></tr>
+        <tr><td class="border p-2"><b>Sales</b></td><td class="border p-2">จัดการ Lead/Customer/Opportunity/Quotation ของตน</td></tr>
+        <tr><td class="border p-2"><b>Support</b></td><td class="border p-2">จัดการ Ticket/Task, ดูข้อมูลลูกค้า</td></tr>
+        <tr><td class="border p-2"><b>Viewer</b></td><td class="border p-2">อ่านอย่างเดียว (read-only)</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="font-semibold text-navy-700 dark:text-gold-400">4.2 Permission Matrix (C/R/U/D/X=Export/A=Approve)</h3>
+    <div class="overflow-x-auto"><table class="w-full text-xs border">
+      <thead><tr><th class="border p-2 text-left">Module</th><th class="border p-2">Super</th><th class="border p-2">Manager</th><th class="border p-2">Sales</th><th class="border p-2">Support</th><th class="border p-2">Viewer</th></tr></thead>
+      <tbody>
+        <tr><td class="border p-2">Customer</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRU</td><td class="border p-2 text-center">R</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">Contact</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRU</td><td class="border p-2 text-center">R</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">Lead</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRUD</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">Opportunity</td><td class="border p-2 text-center">CRUDXA</td><td class="border p-2 text-center">CRUDXA</td><td class="border p-2 text-center">CRUD</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">Quotation</td><td class="border p-2 text-center">CRUDXA</td><td class="border p-2 text-center">CRUDXA</td><td class="border p-2 text-center">CRUD</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">Ticket</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">R</td><td class="border p-2 text-center">CRUD</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">Task</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRUD</td><td class="border p-2 text-center">CRUD</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">Product</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">CRUDX</td><td class="border p-2 text-center">R</td><td class="border p-2 text-center">R</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">Report</td><td class="border p-2 text-center">RX</td><td class="border p-2 text-center">RX</td><td class="border p-2 text-center">RX*</td><td class="border p-2 text-center">RX*</td><td class="border p-2 text-center">R</td></tr>
+        <tr><td class="border p-2">User/Role/Perm</td><td class="border p-2 text-center">CRUD</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">–</td></tr>
+        <tr><td class="border p-2">Audit Log</td><td class="border p-2 text-center">RX</td><td class="border p-2 text-center">R</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">–</td></tr>
+        <tr><td class="border p-2">Import</td><td class="border p-2 text-center">C</td><td class="border p-2 text-center">C</td><td class="border p-2 text-center">C*</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">–</td></tr>
+        <tr><td class="border p-2">System Setting</td><td class="border p-2 text-center">RU</td><td class="border p-2 text-center">R</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">–</td><td class="border p-2 text-center">–</td></tr>
+      </tbody>
+    </table></div>
+    <p class="text-xs opacity-70">* = จำกัดเฉพาะข้อมูลที่ตนเป็นเจ้าของ (owner scope) บังคับใน Service layer เพื่อกัน IDOR</p>
+  </div>
+</section>
+
+<!-- SECTION 5 -->
+<section id="s5" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">5 · MySQL Database Schema (22 Tables)</h2>
+  <div class="card border rounded-xl p-6 space-y-4">
+    <p class="text-sm">ทุกตาราง <code>ENGINE=InnoDB · utf8mb4_unicode_ci</code> · indexed VARCHAR ≤ 191 · audit columns (<code>created_at, updated_at, deleted_at, created_by, updated_by</code>) · soft delete</p>
+    <h3 class="font-semibold text-navy-700 dark:text-gold-400">FK Dependency Levels</h3>
+    <div class="codeblk border rounded-lg p-4 overflow-x-auto"><pre class="font-mono text-xs leading-relaxed">LEVEL 0  roles · permissions · products · system_settings · login_attempts
+LEVEL 1  users(→roles) · role_permissions · password_resets(→users)
+LEVEL 2  user_permissions(→users,permissions) · customers(→users)
+LEVEL 3  contacts(→customers) · leads(→customers,users)
+LEVEL 4  opportunities(→customers,leads,users) · tickets(→customers,users)
+LEVEL 5  quotations(→opportunities,customers) · ticket_comments(→tickets)
+         tasks(polymorphic) · attachments(polymorphic) · notifications
+LEVEL 6  quotation_items(→quotations,products) · audit_logs(→users)</pre></div>
+
+    <h3 class="font-semibold text-navy-700 dark:text-gold-400 pt-2">5.1 ตารางหลักที่สำคัญ (field summary)</h3>
+
+    <details open class="border rounded-lg p-3">
+      <summary class="font-medium cursor-pointer text-gold-600 dark:text-gold-400">users</summary>
+      <div class="overflow-x-auto mt-2"><table class="w-full text-xs border">
+        <thead><tr><th class="border p-1.5 text-left">Field</th><th class="border p-1.5 text-left">Type</th><th class="border p-1.5 text-left">Key/Note</th></tr></thead>
+        <tbody>
+          <tr><td class="border p-1.5">id</td><td class="border p-1.5">INT UNSIGNED AI</td><td class="border p-1.5">PK</td></tr>
+          <tr><td class="border p-1.5">role_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK→roles, IDX</td></tr>
+          <tr><td class="border p-1.5">username</td><td class="border p-1.5">VARCHAR(64)</td><td class="border p-1.5">UNIQUE</td></tr>
+          <tr><td class="border p-1.5">email</td><td class="border p-1.5">VARCHAR(191)</td><td class="border p-1.5">UNIQUE</td></tr>
+          <tr><td class="border p-1.5">password_hash</td><td class="border p-1.5">VARCHAR(255)</td><td class="border p-1.5">password_hash()</td></tr>
+          <tr><td class="border p-1.5">full_name</td><td class="border p-1.5">VARCHAR(150)</td><td class="border p-1.5"></td></tr>
+          <tr><td class="border p-1.5">status</td><td class="border p-1.5">ENUM(active,locked,disabled)</td><td class="border p-1.5">DEFAULT active</td></tr>
+          <tr><td class="border p-1.5">failed_attempts</td><td class="border p-1.5">TINYINT UNSIGNED</td><td class="border p-1.5">DEFAULT 0</td></tr>
+          <tr><td class="border p-1.5">locked_until</td><td class="border p-1.5">DATETIME</td><td class="border p-1.5">NULL (lockout)</td></tr>
+          <tr><td class="border p-1.5">last_login_at</td><td class="border p-1.5">DATETIME</td><td class="border p-1.5">NULL</td></tr>
+          <tr><td class="border p-1.5">+ audit cols</td><td class="border p-1.5">—</td><td class="border p-1.5">created/updated/deleted</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+
+    <details class="border rounded-lg p-3">
+      <summary class="font-medium cursor-pointer text-gold-600 dark:text-gold-400">customers</summary>
+      <div class="overflow-x-auto mt-2"><table class="w-full text-xs border">
+        <thead><tr><th class="border p-1.5 text-left">Field</th><th class="border p-1.5 text-left">Type</th><th class="border p-1.5 text-left">Key/Note</th></tr></thead>
+        <tbody>
+          <tr><td class="border p-1.5">id</td><td class="border p-1.5">INT UNSIGNED AI</td><td class="border p-1.5">PK</td></tr>
+          <tr><td class="border p-1.5">code</td><td class="border p-1.5">VARCHAR(32)</td><td class="border p-1.5">UNIQUE (CUS-xxxx)</td></tr>
+          <tr><td class="border p-1.5">type</td><td class="border p-1.5">ENUM(company,person)</td><td class="border p-1.5">DEFAULT company</td></tr>
+          <tr><td class="border p-1.5">name</td><td class="border p-1.5">VARCHAR(191)</td><td class="border p-1.5">IDX</td></tr>
+          <tr><td class="border p-1.5">tax_id</td><td class="border p-1.5">VARCHAR(20)</td><td class="border p-1.5">NULL</td></tr>
+          <tr><td class="border p-1.5">phone / email</td><td class="border p-1.5">VARCHAR(50)/(191)</td><td class="border p-1.5"></td></tr>
+          <tr><td class="border p-1.5">address</td><td class="border p-1.5">VARCHAR(500)</td><td class="border p-1.5"></td></tr>
+          <tr><td class="border p-1.5">owner_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK→users (sales owner)</td></tr>
+          <tr><td class="border p-1.5">status</td><td class="border p-1.5">ENUM(active,inactive)</td><td class="border p-1.5">DEFAULT active</td></tr>
+          <tr><td class="border p-1.5">+ audit cols</td><td class="border p-1.5">—</td><td class="border p-1.5">soft delete</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+
+    <details class="border rounded-lg p-3">
+      <summary class="font-medium cursor-pointer text-gold-600 dark:text-gold-400">opportunities (Sales Pipeline)</summary>
+      <div class="overflow-x-auto mt-2"><table class="w-full text-xs border">
+        <thead><tr><th class="border p-1.5 text-left">Field</th><th class="border p-1.5 text-left">Type</th><th class="border p-1.5 text-left">Key/Note</th></tr></thead>
+        <tbody>
+          <tr><td class="border p-1.5">id / code</td><td class="border p-1.5">INT / VARCHAR(32)</td><td class="border p-1.5">PK / UNIQUE</td></tr>
+          <tr><td class="border p-1.5">customer_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK→customers</td></tr>
+          <tr><td class="border p-1.5">lead_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK→leads, NULL ON DEL SET NULL</td></tr>
+          <tr><td class="border p-1.5">stage</td><td class="border p-1.5">ENUM(qualify,proposal,negotiation,won,lost)</td><td class="border p-1.5">IDX</td></tr>
+          <tr><td class="border p-1.5">amount</td><td class="border p-1.5">DECIMAL(15,2)</td><td class="border p-1.5">DEFAULT 0</td></tr>
+          <tr><td class="border p-1.5">probability</td><td class="border p-1.5">TINYINT UNSIGNED</td><td class="border p-1.5">0–100</td></tr>
+          <tr><td class="border p-1.5">expected_close</td><td class="border p-1.5">DATE</td><td class="border p-1.5">NULL</td></tr>
+          <tr><td class="border p-1.5">owner_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK→users</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+
+    <details class="border rounded-lg p-3">
+      <summary class="font-medium cursor-pointer text-gold-600 dark:text-gold-400">quotations + quotation_items</summary>
+      <div class="overflow-x-auto mt-2"><table class="w-full text-xs border">
+        <thead><tr><th class="border p-1.5 text-left">Field</th><th class="border p-1.5 text-left">Type</th><th class="border p-1.5 text-left">Note</th></tr></thead>
+        <tbody>
+          <tr><td class="border p-1.5">id / number</td><td class="border p-1.5">INT / VARCHAR(32)</td><td class="border p-1.5">UNIQUE (QT-2568-xxxx)</td></tr>
+          <tr><td class="border p-1.5">opportunity_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK NULL SET NULL</td></tr>
+          <tr><td class="border p-1.5">customer_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK→customers</td></tr>
+          <tr><td class="border p-1.5">issue_date / valid_until</td><td class="border p-1.5">DATE</td><td class="border p-1.5"></td></tr>
+          <tr><td class="border p-1.5">subtotal/discount/vat/total</td><td class="border p-1.5">DECIMAL(15,2)</td><td class="border p-1.5">คำนวณใน Service</td></tr>
+          <tr><td class="border p-1.5">status</td><td class="border p-1.5">ENUM(draft,sent,approved,rejected,expired)</td><td class="border p-1.5"></td></tr>
+          <tr><td class="border p-1.5 font-semibold" colspan="3">quotation_items</td></tr>
+          <tr><td class="border p-1.5">quotation_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK ON DEL CASCADE</td></tr>
+          <tr><td class="border p-1.5">product_id</td><td class="border p-1.5">INT UNSIGNED</td><td class="border p-1.5">FK NULL SET NULL</td></tr>
+          <tr><td class="border p-1.5">name/qty/unit_price/amount</td><td class="border p-1.5">snapshot</td><td class="border p-1.5">เก็บค่าตอนออก</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+
+    <details class="border rounded-lg p-3">
+      <summary class="font-medium cursor-pointer text-gold-600 dark:text-gold-400">audit_logs · login_attempts (security)</summary>
+      <div class="overflow-x-auto mt-2"><table class="w-full text-xs border">
+        <thead><tr><th class="border p-1.5 text-left">Field</th><th class="border p-1.5 text-left">Type</th><th class="border p-1.5 text-left">Note</th></tr></thead>
+        <tbody>
+          <tr><td class="border p-1.5 font-semibold" colspan="3">audit_logs</td></tr>
+          <tr><td class="border p-1.5">user_id</td><td class="border p-1.5">INT UNSIGNED NULL</td><td class="border p-1.5">FK SET NULL</td></tr>
+          <tr><td class="border p-1.5">event</td><td class="border p-1.5">VARCHAR(64)</td><td class="border p-1.5">login/create/update/delete/export…</td></tr>
+          <tr><td class="border p-1.5">entity / entity_id</td><td class="border p-1.5">VARCHAR(64)/INT</td><td class="border p-1.5">target</td></tr>
+          <tr><td class="border p-1.5">changes</td><td class="border p-1.5">JSON</td><td class="border p-1.5">before/after (ไม่เก็บ password/token)</td></tr>
+          <tr><td class="border p-1.5">ip / user_agent</td><td class="border p-1.5">VARCHAR(45)/(255)</td><td class="border p-1.5"></td></tr>
+          <tr><td class="border p-1.5 font-semibold" colspan="3">login_attempts</td></tr>
+          <tr><td class="border p-1.5">username / ip</td><td class="border p-1.5">VARCHAR(64)/(45)</td><td class="border p-1.5">IDX (rate limit)</td></tr>
+          <tr><td class="border p-1.5">success</td><td class="border p-1.5">TINYINT(1)</td><td class="border p-1.5"></td></tr>
+          <tr><td class="border p-1.5">attempted_at</td><td class="border p-1.5">DATETIME</td><td class="border p-1.5">IDX</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+
+    <p class="text-xs opacity-70">ตารางที่เหลือ (roles, permissions, role_permissions, user_permissions, contacts, leads, tickets, ticket_comments, tasks, products, attachments, notifications, password_resets, system_settings) ดู DDL เต็มในหัวข้อ 6</p>
+  </div>
+</section>
+
+<!-- SECTION 6 -->
+<section id="s6" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">6 · SQL CREATE TABLE (schema.sql)</h2>
+  <div class="card border rounded-xl p-6 space-y-3">
+    <div class="flex items-center justify-between">
+      <p class="text-sm">DDL พร้อม import — ผ่านทั้ง MySQL 8 / MariaDB 10.3+, CLI และ phpMyAdmin · เรียงตาม FK level · <code>FOREIGN_KEY_CHECKS</code> ครอบไฟล์</p>
+      <button onclick="copyCode('sql6')" class="no-print text-xs px-3 py-1.5 rounded-md bg-gold-500 text-navy-900 font-medium hover:bg-gold-400 whitespace-nowrap">📋 คัดลอก</button>
+    </div>
+    <div class="codeblk border rounded-lg p-4 overflow-x-auto max-h-[600px]"><pre id="sql6" class="font-mono text-xs leading-relaxed">-- =====================================================================
+-- CRM-SYSTEM Plus — schema.sql
+-- MySQL 8.x / MariaDB 10.3+  ·  InnoDB  ·  utf8mb4_unicode_ci
+-- AI Pairoj — by BUGpairoj Group
+-- =====================================================================
+SET FOREIGN_KEY_CHECKS = 0;
+SET SQL_MODE = &#x27;NO_AUTO_VALUE_ON_ZERO&#x27;;
+SET time_zone = &#x27;+07:00&#x27;;
+
+CREATE DATABASE IF NOT EXISTS `crm_plus`
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `crm_plus`;
+
+-- ============ LEVEL 0 ============
+DROP TABLE IF EXISTS `roles`;
+CREATE TABLE `roles` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(64) NOT NULL,
+  `slug` VARCHAR(64) NOT NULL,
+  `description` VARCHAR(255) DEFAULT NULL,
+  `is_system` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_role_slug` (`slug`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `permissions`;
+CREATE TABLE `permissions` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `module` VARCHAR(64) NOT NULL,
+  `action` VARCHAR(32) NOT NULL,
+  `code` VARCHAR(96) NOT NULL,            -- module.action
+  `label` VARCHAR(128) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_perm_code` (`code`),
+  KEY `idx_perm_module` (`module`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `products`;
+CREATE TABLE `products` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `sku` VARCHAR(64) NOT NULL,
+  `name` VARCHAR(191) NOT NULL,
+  `category` VARCHAR(96) DEFAULT NULL,
+  `unit` VARCHAR(32) DEFAULT NULL,
+  `price` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_product_sku` (`sku`),
+  KEY `idx_product_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `system_settings`;
+CREATE TABLE `system_settings` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `skey` VARCHAR(96) NOT NULL,
+  `svalue` TEXT DEFAULT NULL,
+  `group_name` VARCHAR(64) DEFAULT NULL,
+  `updated_at` DATETIME DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_setting_key` (`skey`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `login_attempts`;
+CREATE TABLE `login_attempts` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `username` VARCHAR(64) NOT NULL,
+  `ip` VARCHAR(45) NOT NULL,
+  `success` TINYINT(1) NOT NULL DEFAULT 0,
+  `attempted_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_la_user_ip` (`username`,`ip`),
+  KEY `idx_la_time` (`attempted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ LEVEL 1 ============
+DROP TABLE IF EXISTS `users`;
+CREATE TABLE `users` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `role_id` INT UNSIGNED NOT NULL,
+  `username` VARCHAR(64) NOT NULL,
+  `email` VARCHAR(191) NOT NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `full_name` VARCHAR(150) NOT NULL,
+  `phone` VARCHAR(50) DEFAULT NULL,
+  `status` ENUM(&#x27;active&#x27;,&#x27;locked&#x27;,&#x27;disabled&#x27;) NOT NULL DEFAULT &#x27;active&#x27;,
+  `failed_attempts` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `locked_until` DATETIME DEFAULT NULL,
+  `last_login_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_username` (`username`),
+  UNIQUE KEY `uk_user_email` (`email`),
+  KEY `idx_user_role` (`role_id`),
+  CONSTRAINT `fk_user_role` FOREIGN KEY (`role_id`) REFERENCES `roles`(`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `role_permissions`;
+CREATE TABLE `role_permissions` (
+  `role_id` INT UNSIGNED NOT NULL,
+  `permission_id` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`role_id`,`permission_id`),
+  KEY `idx_rp_perm` (`permission_id`),
+  CONSTRAINT `fk_rp_role` FOREIGN KEY (`role_id`) REFERENCES `roles`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_rp_perm` FOREIGN KEY (`permission_id`) REFERENCES `permissions`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `password_resets`;
+CREATE TABLE `password_resets` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED NOT NULL,
+  `token_hash` VARCHAR(255) NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `used_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_pr_user` (`user_id`),
+  CONSTRAINT `fk_pr_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ LEVEL 2 ============
+DROP TABLE IF EXISTS `user_permissions`;
+CREATE TABLE `user_permissions` (
+  `user_id` INT UNSIGNED NOT NULL,
+  `permission_id` INT UNSIGNED NOT NULL,
+  `effect` ENUM(&#x27;grant&#x27;,&#x27;deny&#x27;) NOT NULL DEFAULT &#x27;grant&#x27;,
+  PRIMARY KEY (`user_id`,`permission_id`),
+  KEY `idx_up_perm` (`permission_id`),
+  CONSTRAINT `fk_up_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_up_perm` FOREIGN KEY (`permission_id`) REFERENCES `permissions`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `customers`;
+CREATE TABLE `customers` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `type` ENUM(&#x27;company&#x27;,&#x27;person&#x27;) NOT NULL DEFAULT &#x27;company&#x27;,
+  `name` VARCHAR(191) NOT NULL,
+  `tax_id` VARCHAR(20) DEFAULT NULL,
+  `phone` VARCHAR(50) DEFAULT NULL,
+  `email` VARCHAR(191) DEFAULT NULL,
+  `address` VARCHAR(500) DEFAULT NULL,
+  `owner_id` INT UNSIGNED DEFAULT NULL,
+  `status` ENUM(&#x27;active&#x27;,&#x27;inactive&#x27;) NOT NULL DEFAULT &#x27;active&#x27;,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_customer_code` (`code`),
+  KEY `idx_customer_name` (`name`),
+  KEY `idx_customer_owner` (`owner_id`),
+  CONSTRAINT `fk_customer_owner` FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ LEVEL 3 ============
+DROP TABLE IF EXISTS `contacts`;
+CREATE TABLE `contacts` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `customer_id` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(150) NOT NULL,
+  `position` VARCHAR(96) DEFAULT NULL,
+  `phone` VARCHAR(50) DEFAULT NULL,
+  `email` VARCHAR(191) DEFAULT NULL,
+  `is_primary` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_contact_customer` (`customer_id`),
+  CONSTRAINT `fk_contact_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `leads`;
+CREATE TABLE `leads` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `name` VARCHAR(191) NOT NULL,
+  `company` VARCHAR(191) DEFAULT NULL,
+  `phone` VARCHAR(50) DEFAULT NULL,
+  `email` VARCHAR(191) DEFAULT NULL,
+  `source` VARCHAR(96) DEFAULT NULL,
+  `status` ENUM(&#x27;new&#x27;,&#x27;contacted&#x27;,&#x27;qualified&#x27;,&#x27;converted&#x27;,&#x27;lost&#x27;) NOT NULL DEFAULT &#x27;new&#x27;,
+  `customer_id` INT UNSIGNED DEFAULT NULL,
+  `owner_id` INT UNSIGNED DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_lead_code` (`code`),
+  KEY `idx_lead_status` (`status`),
+  KEY `idx_lead_owner` (`owner_id`),
+  CONSTRAINT `fk_lead_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_lead_owner` FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ LEVEL 4 ============
+DROP TABLE IF EXISTS `opportunities`;
+CREATE TABLE `opportunities` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `title` VARCHAR(191) NOT NULL,
+  `customer_id` INT UNSIGNED NOT NULL,
+  `lead_id` INT UNSIGNED DEFAULT NULL,
+  `stage` ENUM(&#x27;qualify&#x27;,&#x27;proposal&#x27;,&#x27;negotiation&#x27;,&#x27;won&#x27;,&#x27;lost&#x27;) NOT NULL DEFAULT &#x27;qualify&#x27;,
+  `amount` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `probability` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `expected_close` DATE DEFAULT NULL,
+  `owner_id` INT UNSIGNED DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_opp_code` (`code`),
+  KEY `idx_opp_customer` (`customer_id`),
+  KEY `idx_opp_stage` (`stage`),
+  KEY `idx_opp_owner` (`owner_id`),
+  CONSTRAINT `fk_opp_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`),
+  CONSTRAINT `fk_opp_lead` FOREIGN KEY (`lead_id`) REFERENCES `leads`(`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_opp_owner` FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `tickets`;
+CREATE TABLE `tickets` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(32) NOT NULL,
+  `subject` VARCHAR(191) NOT NULL,
+  `customer_id` INT UNSIGNED DEFAULT NULL,
+  `priority` ENUM(&#x27;low&#x27;,&#x27;medium&#x27;,&#x27;high&#x27;,&#x27;urgent&#x27;) NOT NULL DEFAULT &#x27;medium&#x27;,
+  `status` ENUM(&#x27;open&#x27;,&#x27;in_progress&#x27;,&#x27;pending&#x27;,&#x27;resolved&#x27;,&#x27;closed&#x27;) NOT NULL DEFAULT &#x27;open&#x27;,
+  `assignee_id` INT UNSIGNED DEFAULT NULL,
+  `due_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ticket_code` (`code`),
+  KEY `idx_ticket_status` (`status`),
+  KEY `idx_ticket_assignee` (`assignee_id`),
+  CONSTRAINT `fk_ticket_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_ticket_assignee` FOREIGN KEY (`assignee_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ LEVEL 5 ============
+DROP TABLE IF EXISTS `quotations`;
+CREATE TABLE `quotations` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `number` VARCHAR(32) NOT NULL,
+  `opportunity_id` INT UNSIGNED DEFAULT NULL,
+  `customer_id` INT UNSIGNED NOT NULL,
+  `issue_date` DATE NOT NULL,
+  `valid_until` DATE DEFAULT NULL,
+  `subtotal` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `discount` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `vat` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `total` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `status` ENUM(&#x27;draft&#x27;,&#x27;sent&#x27;,&#x27;approved&#x27;,&#x27;rejected&#x27;,&#x27;expired&#x27;) NOT NULL DEFAULT &#x27;draft&#x27;,
+  `note` VARCHAR(1000) DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_quote_number` (`number`),
+  KEY `idx_quote_customer` (`customer_id`),
+  KEY `idx_quote_status` (`status`),
+  CONSTRAINT `fk_quote_opp` FOREIGN KEY (`opportunity_id`) REFERENCES `opportunities`(`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_quote_customer` FOREIGN KEY (`customer_id`) REFERENCES `customers`(`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `ticket_comments`;
+CREATE TABLE `ticket_comments` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `ticket_id` INT UNSIGNED NOT NULL,
+  `user_id` INT UNSIGNED DEFAULT NULL,
+  `body` TEXT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_tc_ticket` (`ticket_id`),
+  CONSTRAINT `fk_tc_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `tickets`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tc_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `tasks`;
+CREATE TABLE `tasks` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `title` VARCHAR(191) NOT NULL,
+  `related_type` VARCHAR(32) DEFAULT NULL,   -- customer|lead|opportunity|ticket
+  `related_id` INT UNSIGNED DEFAULT NULL,
+  `assignee_id` INT UNSIGNED DEFAULT NULL,
+  `due_at` DATETIME DEFAULT NULL,
+  `status` ENUM(&#x27;pending&#x27;,&#x27;done&#x27;,&#x27;cancelled&#x27;) NOT NULL DEFAULT &#x27;pending&#x27;,
+  `remind_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME DEFAULT NULL,
+  `deleted_at` DATETIME DEFAULT NULL,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  `updated_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_task_related` (`related_type`,`related_id`),
+  KEY `idx_task_assignee` (`assignee_id`),
+  CONSTRAINT `fk_task_assignee` FOREIGN KEY (`assignee_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `attachments`;
+CREATE TABLE `attachments` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `related_type` VARCHAR(32) NOT NULL,
+  `related_id` INT UNSIGNED NOT NULL,
+  `stored_name` VARCHAR(191) NOT NULL,   -- random, ไม่ใช้ชื่อเดิม
+  `original_name` VARCHAR(191) NOT NULL,
+  `mime` VARCHAR(96) NOT NULL,
+  `size_bytes` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` INT UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_att_related` (`related_type`,`related_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `notifications`;
+CREATE TABLE `notifications` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED DEFAULT NULL,
+  `channel` ENUM(&#x27;line&#x27;,&#x27;telegram&#x27;,&#x27;email&#x27;,&#x27;inapp&#x27;) NOT NULL DEFAULT &#x27;inapp&#x27;,
+  `title` VARCHAR(191) NOT NULL,
+  `body` TEXT DEFAULT NULL,
+  `status` ENUM(&#x27;queued&#x27;,&#x27;sent&#x27;,&#x27;failed&#x27;,&#x27;read&#x27;) NOT NULL DEFAULT &#x27;queued&#x27;,
+  `sent_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_noti_user` (`user_id`),
+  KEY `idx_noti_status` (`status`),
+  CONSTRAINT `fk_noti_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============ LEVEL 6 ============
+DROP TABLE IF EXISTS `quotation_items`;
+CREATE TABLE `quotation_items` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `quotation_id` INT UNSIGNED NOT NULL,
+  `product_id` INT UNSIGNED DEFAULT NULL,
+  `name` VARCHAR(191) NOT NULL,          -- snapshot
+  `qty` DECIMAL(12,2) NOT NULL DEFAULT 1,
+  `unit_price` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `amount` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+  `sort_order` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `idx_qi_quote` (`quotation_id`),
+  CONSTRAINT `fk_qi_quote` FOREIGN KEY (`quotation_id`) REFERENCES `quotations`(`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_qi_product` FOREIGN KEY (`product_id`) REFERENCES `products`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `audit_logs`;
+CREATE TABLE `audit_logs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` INT UNSIGNED DEFAULT NULL,
+  `event` VARCHAR(64) NOT NULL,
+  `entity` VARCHAR(64) DEFAULT NULL,
+  `entity_id` INT UNSIGNED DEFAULT NULL,
+  `changes` JSON DEFAULT NULL,            -- ไม่เก็บ password/token/secret
+  `ip` VARCHAR(45) DEFAULT NULL,
+  `user_agent` VARCHAR(255) DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_audit_user` (`user_id`),
+  KEY `idx_audit_event` (`event`),
+  KEY `idx_audit_entity` (`entity`,`entity_id`),
+  KEY `idx_audit_time` (`created_at`),
+  CONSTRAINT `fk_audit_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;
+-- END schema.sql  ·  AI Pairoj — by BUGpairoj Group
+</pre></div>
+  </div>
+</section>
+
+<!-- SECTION 7 -->
+<section id="s7" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">7 · Page / Route / Controller Design</h2>
+  <div class="card border rounded-xl p-6 space-y-4">
+    <p class="text-sm">ทุก route ที่เปลี่ยนแปลงข้อมูล (POST/PUT/DELETE) บังคับ <b>CSRF token</b> + <b>permission check</b> + <b>audit log</b> · validate ทุก request ใน Validator ก่อนถึง Service</p>
+    <div class="overflow-x-auto"><table class="w-full text-xs border">
+      <thead><tr>
+        <th class="border p-2 text-left">URL</th><th class="border p-2">Method</th>
+        <th class="border p-2 text-left">Controller@action</th><th class="border p-2 text-left">Permission</th>
+        <th class="border p-2 text-left">Validation / Audit</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="border p-2">/login</td><td class="border p-2">GET/POST</td><td class="border p-2">AuthController@login</td><td class="border p-2">public</td><td class="border p-2">username,password required · rate-limit · audit login</td></tr>
+        <tr><td class="border p-2">/logout</td><td class="border p-2">POST</td><td class="border p-2">AuthController@logout</td><td class="border p-2">auth</td><td class="border p-2">CSRF · audit logout</td></tr>
+        <tr><td class="border p-2">/dashboard</td><td class="border p-2">GET</td><td class="border p-2">DashboardController@index</td><td class="border p-2">auth</td><td class="border p-2">—</td></tr>
+        <tr><td class="border p-2">/customers</td><td class="border p-2">GET</td><td class="border p-2">CustomerController@index</td><td class="border p-2">customer.read</td><td class="border p-2">paginate, filter</td></tr>
+        <tr><td class="border p-2">/customers/create</td><td class="border p-2">GET</td><td class="border p-2">CustomerController@create</td><td class="border p-2">customer.create</td><td class="border p-2">—</td></tr>
+        <tr><td class="border p-2">/customers</td><td class="border p-2">POST</td><td class="border p-2">CustomerController@store</td><td class="border p-2">customer.create</td><td class="border p-2">name req, email|tax_id rules · audit create</td></tr>
+        <tr><td class="border p-2">/customers/{id}/edit</td><td class="border p-2">GET</td><td class="border p-2">CustomerController@edit</td><td class="border p-2">customer.update</td><td class="border p-2">owner scope</td></tr>
+        <tr><td class="border p-2">/customers/{id}</td><td class="border p-2">PUT</td><td class="border p-2">CustomerController@update</td><td class="border p-2">customer.update</td><td class="border p-2">CSRF · audit update(diff)</td></tr>
+        <tr><td class="border p-2">/customers/{id}</td><td class="border p-2">DELETE</td><td class="border p-2">CustomerController@destroy</td><td class="border p-2">customer.delete</td><td class="border p-2">soft delete · audit delete</td></tr>
+        <tr><td class="border p-2">/leads … /opportunities … /quotations … /tickets … /tasks … /products</td><td class="border p-2">CRUD</td><td class="border p-2">{Module}Controller</td><td class="border p-2">{module}.{action}</td><td class="border p-2">รูปแบบเดียวกับ customers</td></tr>
+        <tr><td class="border p-2">/quotations/{id}/pdf</td><td class="border p-2">GET</td><td class="border p-2">QuotationController@pdf</td><td class="border p-2">quotation.read</td><td class="border p-2">Dompdf · audit export</td></tr>
+        <tr><td class="border p-2">/opportunities/{id}/approve</td><td class="border p-2">POST</td><td class="border p-2">OpportunityController@approve</td><td class="border p-2">opportunity.approve</td><td class="border p-2">CSRF · audit approve</td></tr>
+        <tr><td class="border p-2">/users · /roles · /permissions</td><td class="border p-2">CRUD</td><td class="border p-2">User/Role/PermissionController</td><td class="border p-2">user.* / role.*</td><td class="border p-2">audit + permission-change event</td></tr>
+        <tr><td class="border p-2">/reports/{type}</td><td class="border p-2">GET</td><td class="border p-2">ReportController@show</td><td class="border p-2">report.read</td><td class="border p-2">filter range</td></tr>
+        <tr><td class="border p-2">/export/{module}</td><td class="border p-2">GET</td><td class="border p-2">ExportController@run</td><td class="border p-2">{module}.export</td><td class="border p-2">xlsx/csv · audit export</td></tr>
+        <tr><td class="border p-2">/import/{module}</td><td class="border p-2">POST</td><td class="border p-2">ImportController@run</td><td class="border p-2">{module}.import</td><td class="border p-2">file mime/size · preview · audit import</td></tr>
+        <tr><td class="border p-2">/audit-logs</td><td class="border p-2">GET</td><td class="border p-2">AuditLogController@index</td><td class="border p-2">audit.read</td><td class="border p-2">filter user/event/date</td></tr>
+        <tr><td class="border p-2">/settings</td><td class="border p-2">GET/PUT</td><td class="border p-2">SettingController</td><td class="border p-2">setting.read/update</td><td class="border p-2">CSRF · audit setting change</td></tr>
+      </tbody>
+    </table></div>
+    <p class="text-xs opacity-70">Error response: validation → 422 + flash errors (SweetAlert2) · ไม่มีสิทธิ์ → 403 · ไม่ login → redirect /login · not found → 404 · server → 500 (log เต็ม, แสดงผู้ใช้แบบ generic)</p>
+  </div>
+</section>
+
+<!-- SECTION 8 -->
+<section id="s8" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">8 · Security Design</h2>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="card border rounded-lg p-5 space-y-2">
+      <h3 class="font-semibold text-navy-700 dark:text-gold-400">Authentication & Session</h3>
+      <ul class="list-disc ml-5 text-sm space-y-1">
+        <li><code>password_hash()</code> / <code>password_verify()</code> (Argon2id/bcrypt) — ไม่เก็บ plain text</li>
+        <li>Cookie: <code>HttpOnly</code> + <code>Secure</code> (HTTPS) + <code>SameSite=Lax</code></li>
+        <li><code>session_regenerate_id(true)</code> หลัง login · idle/absolute timeout</li>
+        <li>Rate-limit login + Account lockout (failed_attempts → locked_until)</li>
+      </ul>
+    </div>
+    <div class="card border rounded-lg p-5 space-y-2">
+      <h3 class="font-semibold text-navy-700 dark:text-gold-400">Injection & Output</h3>
+      <ul class="list-disc ml-5 text-sm space-y-1">
+        <li>PDO Prepared Statements ทุก query — ห้ามต่อ string จาก input</li>
+        <li>Escape output ด้วย <code>htmlspecialchars()</code> ทุกจุด → กัน XSS</li>
+        <li>Content-Security-Policy + X-Content-Type-Options + X-Frame-Options</li>
+        <li>Validate input ทุก request (whitelist, type cast, length)</li>
+      </ul>
+    </div>
+    <div class="card border rounded-lg p-5 space-y-2">
+      <h3 class="font-semibold text-navy-700 dark:text-gold-400">CSRF · IDOR · Mass Assignment</h3>
+      <ul class="list-disc ml-5 text-sm space-y-1">
+        <li>CSRF token ทุกฟอร์ม POST/PUT/DELETE + <code>hash_equals()</code></li>
+        <li>กัน IDOR: ตรวจ owner scope ใน Service ก่อนทุก action</li>
+        <li>กัน Mass Assignment: whitelist field ที่ fillable เท่านั้น</li>
+        <li>RBAC: ตรวจ permission ทุกหน้า + ทุก action (middleware + service)</li>
+      </ul>
+    </div>
+    <div class="card border rounded-lg p-5 space-y-2">
+      <h3 class="font-semibold text-navy-700 dark:text-gold-400">File Upload · Secret · Audit</h3>
+      <ul class="list-disc ml-5 text-sm space-y-1">
+        <li>Upload: จำกัดชนิด/ขนาด/MIME จริง · เปลี่ยนชื่อไฟล์ random · เก็บนอก webroot</li>
+        <li><code>.env</code> เก็บ DB password + secret key · ห้าม commit (gitignore)</li>
+        <li>ห้าม log password/token/secret/session id</li>
+        <li>Audit log: login/logout/CRUD/export/import/permission change</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card border rounded-lg p-5 mt-4">
+    <p class="text-sm">มาตรฐานอ้างอิง: <b>OWASP Top 10 (2021)</b>, <b>OWASP ASVS Level 2</b>, <b>ISO 27001:2022</b>, <b>PDPA (Thailand)</b> — ดู checklist เต็มผ่าน skill <code>php-security-checklist</code> (76 items / 16 sections) ก่อน deploy</p>
+  </div>
+</section>
+
+<!-- SECTION 9 -->
+<section id="s9" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">9 · Folder Structure (Production)</h2>
+  <div class="card border rounded-xl p-6">
+    <div class="codeblk border rounded-lg p-4 overflow-x-auto"><pre class="font-mono text-xs leading-relaxed">crm-system-plus/
+├─ app/
+│  ├─ Controllers/      AuthController, DashboardController, CustomerController …
+│  ├─ Models/           User, Customer, Opportunity, Quotation …
+│  ├─ Services/         AuthService, QuotationService, AuditLogService, NotifyService
+│  ├─ Repositories/     CustomerRepository, UserRepository … (PDO only)
+│  ├─ Middlewares/      AuthMiddleware, CsrfMiddleware, RbacMiddleware, RateLimit
+│  ├─ Validators/       CustomerValidator, QuotationValidator …
+│  ├─ Helpers/          date_be(), money(), csrf_field(), e() (escape)
+│  └─ Core/             Router, Request, Response, Database(PDO), View, Session
+├─ config/
+│  ├─ app.php           name, url, timezone(Asia/Bangkok), locale
+│  └─ database.php      อ่านค่าจาก .env (ไม่ hardcode)
+├─ public/              ← DocumentRoot ชี้ที่นี่เท่านั้น
+│  ├─ index.php         Front Controller
+│  ├─ assets/           css(tailwind build), js, img
+│  └─ uploads/          (หรือย้ายออก webroot + serve ผ่าน controller)
+├─ resources/
+│  ├─ views/            customers/, quotations/, auth/login.php …
+│  ├─ layouts/          app.php, guest.php
+│  └─ components/       navbar.php, sidebar.php, pagination.php, modal.php
+├─ routes/
+│  ├─ web.php           route หน้าเว็บ
+│  └─ api.php           route ajax/json
+├─ storage/
+│  ├─ logs/             app.log, error.log (rotate)
+│  ├─ cache/            view/route cache
+│  └─ exports/          ไฟล์ export ชั่วคราว
+├─ database/
+│  ├─ migrations/       0001_init.sql …
+│  ├─ seeders/          roles, permissions, admin user
+│  └─ backups/          mysqldump (.sql.gz)
+├─ vendor/              composer
+├─ .env                 ← ห้าม commit
+├─ .env.example
+└─ composer.json        phpoffice/phpspreadsheet, dompdf/dompdf, phpunit, vlucas/phpdotenv</pre></div>
+  </div>
+</section>
+
+<!-- SECTION 10 -->
+<section id="s10" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">10 · Production Deployment Plan</h2>
+  <div class="card border rounded-xl p-6 space-y-4 text-sm">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div>
+        <h3 class="font-semibold text-navy-700 dark:text-gold-400 mb-2">สภาพแวดล้อม</h3>
+        <ul class="list-disc ml-5 space-y-1">
+          <li>PHP 8.3 (FPM) · MySQL 8 · Nginx (prod) / Apache (XAMPP dev)</li>
+          <li>Extensions: pdo_mysql, mbstring, openssl, gd, zip, intl</li>
+          <li>HTTPS บังคับ (Let's Encrypt) · HSTS · redirect 80→443</li>
+          <li>DocumentRoot ชี้ <code>public/</code> เท่านั้น</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-semibold text-navy-700 dark:text-gold-400 mb-2">ขั้นตอน Deploy</h3>
+        <ol class="list-decimal ml-5 space-y-1">
+          <li><code>git pull</code> → <code>composer install --no-dev -o</code></li>
+          <li>ตั้งค่า <code>.env</code> (DB, APP_KEY, LINE/Telegram token)</li>
+          <li>import <code>schema.sql</code> + seed (admin, roles, permissions)</li>
+          <li>build Tailwind → <code>public/assets/css/app.css</code></li>
+          <li>set permission: <code>storage/</code>, <code>public/uploads/</code> เขียนได้</li>
+          <li>ตั้ง cron: notification queue + backup + log rotate</li>
+          <li>smoke test ตาม Acceptance Criteria (หัวข้อ 16)</li>
+        </ol>
+      </div>
+    </div>
+    <div class="codeblk border rounded-lg p-4 overflow-x-auto"><pre class="font-mono text-xs leading-relaxed"># nginx (สรุป)
+server {
+  listen 443 ssl http2;
+  server_name crm.example.co.th;
+  root /var/www/crm-system-plus/public;
+  index index.php;
+  add_header X-Frame-Options "SAMEORIGIN";
+  add_header X-Content-Type-Options "nosniff";
+  location / { try_files $uri $uri/ /index.php?$query_string; }
+  location ~ \.php$ { fastcgi_pass unix:/run/php/php8.3-fpm.sock; include fastcgi_params; }
+  location ~ /\.(env|git) { deny all; }   # กันเข้าถึง .env / .git
+}</pre></div>
+  </div>
+</section>
+
+<!-- SECTION 11 -->
+<section id="s11" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">11 · Backup & Recovery Plan</h2>
+  <div class="card border rounded-xl p-6 space-y-3 text-sm">
+    <div class="overflow-x-auto"><table class="w-full text-xs border">
+      <thead><tr><th class="border p-2 text-left">รายการ</th><th class="border p-2 text-left">นโยบาย</th></tr></thead>
+      <tbody>
+        <tr><td class="border p-2">DB Full backup</td><td class="border p-2">mysqldump รายวัน 02:00 → gzip → เก็บ 30 วัน</td></tr>
+        <tr><td class="border p-2">DB Binlog</td><td class="border p-2">เปิด binary log → point-in-time recovery</td></tr>
+        <tr><td class="border p-2">Files (uploads)</td><td class="border p-2">rsync รายวันไป NAS/Cloud (เก็บ 30 วัน)</td></tr>
+        <tr><td class="border p-2">Offsite copy</td><td class="border p-2">สำเนา backup ออกนอกเครื่อง (3-2-1 rule)</td></tr>
+        <tr><td class="border p-2">RPO / RTO</td><td class="border p-2">RPO ≤ 24 ชม. (binlog ≤ 1 ชม.) · RTO ≤ 4 ชม.</td></tr>
+        <tr><td class="border p-2">Restore test</td><td class="border p-2">ทดสอบกู้คืนทุกไตรมาส บันทึกผล</td></tr>
+      </tbody>
+    </table></div>
+    <div class="codeblk border rounded-lg p-4 overflow-x-auto"><pre class="font-mono text-xs leading-relaxed"># cron: backup รายวัน
+0 2 * * * mysqldump --single-transaction --routines crm_plus \
+  | gzip > /backup/crm_$(date +\%Y\%m\%d).sql.gz && \
+  find /backup -name 'crm_*.sql.gz' -mtime +30 -delete
+
+# กู้คืน
+gunzip < /backup/crm_25680607.sql.gz | mysql crm_plus</pre></div>
+  </div>
+</section>
+
+<!-- SECTION 12 -->
+<section id="s12" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">12 · Logging & Monitoring Plan</h2>
+  <div class="card border rounded-xl p-6 space-y-3 text-sm">
+    <div class="grid md:grid-cols-2 gap-4">
+      <div>
+        <h3 class="font-semibold text-navy-700 dark:text-gold-400 mb-2">Logging</h3>
+        <ul class="list-disc ml-5 space-y-1">
+          <li><b>app.log</b> — เหตุการณ์ระบบ (info/warning)</li>
+          <li><b>error.log</b> — exception + stack trace (ไม่โชว์ผู้ใช้)</li>
+          <li><b>audit_logs</b> (DB) — who/what/when/ip ทุก sensitive action</li>
+          <li>ห้าม log: password, token, secret, session id, ข้อมูล PDPA เต็ม</li>
+          <li>Log rotation รายวัน + เก็บ 90 วัน (logrotate)</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-semibold text-navy-700 dark:text-gold-400 mb-2">Monitoring</h3>
+        <ul class="list-disc ml-5 space-y-1">
+          <li>Uptime check + alert (LINE/Telegram) เมื่อ down</li>
+          <li>เฝ้า CPU/RAM/Disk/MySQL conn ผ่าน Zabbix/PRTG (free tier)</li>
+          <li>Alert: failed login spike, error rate สูง, disk &gt; 85%</li>
+          <li>(ถ้ามี SIEM) ส่ง audit_logs เข้า Wazuh/Graylog</li>
+        </ul>
+      </div>
+    </div>
+    <p class="text-xs opacity-70">เครื่องมือแยกตาม license — Free/Open-source: Zabbix, Graylog, Wazuh, logrotate · Commercial: PRTG (จำกัด sensor ฟรี)</p>
+  </div>
+</section>
+
+<!-- SECTION 13 -->
+<section id="s13" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">13 · Testing Plan</h2>
+  <div class="card border rounded-xl p-6 space-y-3 text-sm">
+    <div class="overflow-x-auto"><table class="w-full text-xs border">
+      <thead><tr><th class="border p-2 text-left">ระดับ</th><th class="border p-2 text-left">ขอบเขต</th><th class="border p-2 text-left">เครื่องมือ</th></tr></thead>
+      <tbody>
+        <tr><td class="border p-2">Unit</td><td class="border p-2">Service/Validator/Helper (คำนวณ VAT, date_be, permission resolve)</td><td class="border p-2">PHPUnit</td></tr>
+        <tr><td class="border p-2">Integration</td><td class="border p-2">Repository + PDO บน test DB (CRUD, transaction, FK)</td><td class="border p-2">PHPUnit + SQLite/MySQL test</td></tr>
+        <tr><td class="border p-2">Feature/HTTP</td><td class="border p-2">login flow, CSRF, RBAC 403, owner scope (IDOR)</td><td class="border p-2">PHPUnit HTTP client</td></tr>
+        <tr><td class="border p-2">Security</td><td class="border p-2">SQLi/XSS/CSRF/IDOR/upload · ตาม php-security-checklist</td><td class="border p-2">manual + OWASP ZAP</td></tr>
+        <tr><td class="border p-2">UAT</td><td class="border p-2">ผู้ใช้จริงทดสอบตาม Acceptance Criteria</td><td class="border p-2">checklist + sign-off</td></tr>
+      </tbody>
+    </table></div>
+    <p>เกณฑ์: unit/feature coverage ≥ 70% ของ Service · security test ต้องผ่านทุก critical item ก่อน go-live</p>
+  </div>
+</section>
+
+<!-- SECTION 14 -->
+<section id="s14" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">14 · Risk & Control Checklist</h2>
+  <div class="card border rounded-xl p-6">
+    <div class="overflow-x-auto"><table class="w-full text-xs border">
+      <thead><tr><th class="border p-2 text-left">ความเสี่ยง</th><th class="border p-2 text-left">ระดับ</th><th class="border p-2 text-left">มาตรการควบคุม</th></tr></thead>
+      <tbody>
+        <tr><td class="border p-2">SQL Injection</td><td class="border p-2 text-red-500 font-semibold">สูง</td><td class="border p-2">PDO prepared statements ทุก query, ห้าม concat</td></tr>
+        <tr><td class="border p-2">XSS</td><td class="border p-2 text-red-500 font-semibold">สูง</td><td class="border p-2">escape output + CSP strict</td></tr>
+        <tr><td class="border p-2">CSRF</td><td class="border p-2 text-red-500 font-semibold">สูง</td><td class="border p-2">token + hash_equals + SameSite</td></tr>
+        <tr><td class="border p-2">IDOR (เข้าถึงข้อมูลคนอื่น)</td><td class="border p-2 text-red-500 font-semibold">สูง</td><td class="border p-2">owner scope check ใน Service</td></tr>
+        <tr><td class="border p-2">Brute-force login</td><td class="border p-2 text-orange-500 font-semibold">กลาง</td><td class="border p-2">rate limit + account lockout</td></tr>
+        <tr><td class="border p-2">Password leak</td><td class="border p-2 text-red-500 font-semibold">สูง</td><td class="border p-2">password_hash (Argon2id), ไม่ log</td></tr>
+        <tr><td class="border p-2">.env / secret หลุด</td><td class="border p-2 text-red-500 font-semibold">สูง</td><td class="border p-2">นอก webroot, gitignore, nginx deny</td></tr>
+        <tr><td class="border p-2">File upload อันตราย</td><td class="border p-2 text-orange-500 font-semibold">กลาง</td><td class="border p-2">whitelist MIME/size, rename, นอก webroot</td></tr>
+        <tr><td class="border p-2">Privilege escalation</td><td class="border p-2 text-orange-500 font-semibold">กลาง</td><td class="border p-2">RBAC ตรวจทุก action + audit permission change</td></tr>
+        <tr><td class="border p-2">ข้อมูลสูญหาย</td><td class="border p-2 text-orange-500 font-semibold">กลาง</td><td class="border p-2">backup 3-2-1 + restore test รายไตรมาส</td></tr>
+        <tr><td class="border p-2">PDPA non-compliance</td><td class="border p-2 text-orange-500 font-semibold">กลาง</td><td class="border p-2">consent log, data minimization, สิทธิเจ้าของข้อมูล</td></tr>
+        <tr><td class="border p-2">Mass assignment</td><td class="border p-2 text-orange-500 font-semibold">กลาง</td><td class="border p-2">whitelist fillable fields</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- SECTION 15 -->
+<section id="s15" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">15 · Step-by-step Development Phases</h2>
+  <div class="space-y-3">
+    <div class="card border rounded-lg p-4 border-l-4 border-l-gold-500"><b>Phase 0 — Foundation</b> · Core (Router, Request, Response, Database PDO, Session, View), .env, layout navy+gold, helper (date_be, money, csrf, escape)</div>
+    <div class="card border rounded-lg p-4 border-l-4 border-l-gold-500"><b>Phase 1 — Auth & RBAC</b> · schema.sql + seed, login/logout, session hardening, rate-limit, lockout, middleware (Auth/Csrf/Rbac), Audit log core</div>
+    <div class="card border rounded-lg p-4 border-l-4 border-l-gold-500"><b>Phase 2 — Master Data</b> · User/Role/Permission CRUD, Customer, Contact, Product, System Setting</div>
+    <div class="card border rounded-lg p-4 border-l-4 border-l-gold-500"><b>Phase 3 — Sales Core</b> · Lead → convert, Opportunity (pipeline + approve), Quotation + items + PDF</div>
+    <div class="card border rounded-lg p-4 border-l-4 border-l-gold-500"><b>Phase 4 — Service</b> · Ticket + comment + SLA, Task + reminder (polymorphic link)</div>
+    <div class="card border rounded-lg p-4 border-l-4 border-l-gold-500"><b>Phase 5 — Dashboard & Report</b> · KPI cards, Chart.js, Report + Export (xlsx/csv/pdf), Import wizard</div>
+    <div class="card border rounded-lg p-4 border-l-4 border-l-gold-500"><b>Phase 6 — Notification</b> · LINE Messaging API, Telegram, Email queue + cron</div>
+    <div class="card border rounded-lg p-4 border-l-4 border-l-gold-500"><b>Phase 7 — Hardening & QA</b> · security checklist (76 items), PHPUnit, UAT, backup/cron, deploy, ZIP package</div>
+    <p class="text-xs opacity-70 px-1">เดินทีละ phase — ยืนยันด้วย "ทำต่อไป" / "continue" ก่อนเริ่ม phase ถัดไป</p>
+  </div>
+</section>
+
+<!-- SECTION 16 -->
+<section id="s16" class="h2anchor mb-12">
+  <h2 class="text-2xl font-bold text-gold-600 dark:text-gold-400 border-b-2 border-gold-500/40 pb-2 mb-5">16 · Acceptance Criteria</h2>
+  <div class="card border rounded-xl p-6 text-sm space-y-2">
+    <ul class="space-y-2">
+      <li>✅ Login/logout ทำงาน · ผิดรหัสเกินกำหนด → lockout · session regenerate หลัง login</li>
+      <li>✅ ผู้ใช้ที่ไม่มี permission เข้าหน้า/กด action ไม่ได้ (403) ทุกกรณี</li>
+      <li>✅ Sales เห็น/แก้ได้เฉพาะข้อมูลของตน (owner scope) — ทดสอบ IDOR ผ่าน</li>
+      <li>✅ CRUD ครบทุก module · soft delete ทำงาน · audit log บันทึกครบทุก sensitive action</li>
+      <li>✅ Quotation คำนวณ subtotal/discount/VAT/total ถูกต้อง · ออก PDF ได้</li>
+      <li>✅ Opportunity pipeline เปลี่ยน stage + approve ได้ · Dashboard แสดงตัวเลขตรงกับ DB</li>
+      <li>✅ Export xlsx/csv (UTF-8 BOM เปิดใน Excel ไทยไม่เพี้ยน) · Import มี preview + error report</li>
+      <li>✅ Notification ส่งผ่าน LINE/Telegram/Email ได้ (async ไม่บล็อก request)</li>
+      <li>✅ วันที่แสดงเป็น พ.ศ. ทุกหน้า · UI ไทย · dark/light toggle ทำงาน</li>
+      <li>✅ schema.sql import ผ่าน 100% (MySQL 8 + MariaDB) ไม่มี FK/collation error</li>
+      <li>✅ Security checklist ผ่านทุก critical item · backup + restore test ผ่าน</li>
+      <li>✅ มี footer "AI Pairoj — by BUGpairoj Group" ทุกหน้า</li>
+    </ul>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="mt-16 pt-6 border-t border-gold-600/30 text-center text-sm opacity-80">
+  <div class="font-semibold text-gold-600 dark:text-gold-400">AI Pairoj — by BUGpairoj Group</div>
+  <div class="text-xs mt-1">CRM-SYSTEM Plus · System Design Document v1.0 · Aligned with OWASP Top 10 (2021), ISO 27001:2022, PDPA (Thailand)</div>
+</footer>
+
+</main>
+
+<script>
+const root=document.documentElement;
+// theme
+function setTheme(t){root.className=t;localStorage.setItem('crm-theme',t);
+  document.getElementById('themeBtn').textContent = t==='dark'?'☀️ ธีม':'🌙 ธีม';}
+setTheme(localStorage.getItem('crm-theme')||'light');
+document.getElementById('themeBtn').onclick=()=>setTheme(root.classList.contains('dark')?'light':'dark');
+// mobile sidebar
+const sb=document.getElementById('sidebar');
+document.getElementById('menuBtn').onclick=()=>sb.classList.toggle('-translate-x-full');
+// scrollspy
+const links=[...document.querySelectorAll('.sidebar-link')];
+const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){
+  links.forEach(l=>l.classList.remove('active'));
+  const a=links.find(l=>l.getAttribute('href')==='#'+e.target.id);
+  if(a)a.classList.add('active');}})},{rootMargin:'-80px 0px -70% 0px'});
+secs.forEach(s=>s&&obs.observe(s));
+links.forEach(l=>l.onclick=()=>{if(window.innerWidth<768)sb.classList.add('-translate-x-full');});
+// copy
+function copyCode(id){const t=document.getElementById(id).innerText;
+  navigator.clipboard.writeText(t).then(()=>{
+    if(window.Swal){Swal.fire({icon:'success',title:'คัดลอกแล้ว',timer:1200,showConfirmButton:false});}
+    else{const b=event.target;const o=b.textContent;b.textContent='✓ คัดลอกแล้ว';setTimeout(()=>b.textContent=o,1200);}});}
+</script>
+</body>
+</html>
+
